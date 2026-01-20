@@ -1,0 +1,31 @@
+{% extends "fleet/base.html" %}
+
+{% block content %}
+
+<h2>Прогноз ТО и замены</h2>
+
+<table>
+    <tr>
+        <th>Техника</th>
+        <th>Событие</th>
+        <th>Дата</th>
+        <th>Срочность</th>
+    </tr>
+
+    {% for p in predictions %}
+    <tr>
+        <td>{{ p.vehicle }}</td>
+        <td>
+            <a href="/predictions/{{ p.id }}/">
+                {{ p.description }}
+            </a>
+        </td>
+        <td>{{ p.predicted_date }}</td>
+        <td class="{{ p.urgency }}">
+            {{ p.get_urgency_display }}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

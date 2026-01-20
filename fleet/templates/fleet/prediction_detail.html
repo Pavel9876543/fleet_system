@@ -1,0 +1,18 @@
+{% extends "fleet/base.html" %}
+
+{% block content %}
+
+<h2>{{ prediction.description }}</h2>
+
+<div class="card">
+    <p>Техника: {{ prediction.vehicle }}</p>
+    <p>Причина: {{ prediction.reason }}</p>
+    <p>Дата: {{ prediction.predicted_date }}</p>
+    <p>Срочность: {{ prediction.get_urgency_display }}</p>
+</div>
+
+<a class="btn" href="/predictions/{{ prediction.id }}/action/">
+    ➕ Добавить действие
+</a>
+
+{% endblock %}

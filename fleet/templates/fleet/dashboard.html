@@ -1,0 +1,38 @@
+{% extends "fleet/base.html" %}
+
+{% block content %}
+
+<h2>Обзор автопарка</h2>
+
+<div class="card">
+    <p>Всего техники: <b>{{ total }}</b></p>
+    <p>В работе: <span class="green">{{ in_work }}</span></p>
+    <p>В ремонте: <span class="red">{{ in_repair }}</span></p>
+    <p>В резерве: {{ reserve }}</p>
+</div>
+
+<div class="card">
+    <h3>Срочные прогнозы</h3>
+
+    <table>
+        <tr>
+            <th>Техника</th>
+            <th>Событие</th>
+            <th>Дата</th>
+            <th>Срочность</th>
+        </tr>
+
+        {% for p in urgent_predictions %}
+        <tr>
+            <td>{{ p.vehicle }}</td>
+            <td>{{ p.description }}</td>
+            <td>{{ p.predicted_date }}</td>
+            <td class="{{ p.urgency }}">
+                {{ p.get_urgency_display }}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% endblock %}

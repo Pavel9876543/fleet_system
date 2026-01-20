@@ -1,0 +1,29 @@
+{% extends "fleet/base.html" %}
+
+{% block content %}
+
+<h2>Автопарк</h2>
+
+<table>
+    <tr>
+        <th>Техника</th>
+        <th>Пробег</th>
+        <th>Моточасы</th>
+        <th>Статус</th>
+    </tr>
+
+    {% for v in vehicles %}
+    <tr>
+        <td>
+            <a href="/vehicles/{{ v.id }}/">
+                {{ v.name }}
+            </a>
+        </td>
+        <td>{{ v.mileage_km }}</td>
+        <td>{{ v.engine_hours }}</td>
+        <td>{{ v.get_status_display }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

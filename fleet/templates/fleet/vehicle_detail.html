@@ -1,0 +1,53 @@
+{% extends "fleet/base.html" %}
+
+{% block content %}
+
+<h2>{{ vehicle.name }}</h2>
+
+<div class="card">
+    <p>Пробег: {{ vehicle.mileage_km }} км</p>
+    <p>Моточасы: {{ vehicle.engine_hours }}</p>
+    <p>Статус: {{ vehicle.get_status_display }}</p>
+</div>
+
+<div class="card">
+    <h3>Узлы</h3>
+
+    <table>
+        <tr>
+            <th>Узел</th>
+            <th>Износ</th>
+        </tr>
+
+        {% for node in nodes %}
+        <tr>
+            <td>{{ node.name }}</td>
+            <td>{{ node.current_wear_percent }}%</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h3>Прогнозы</h3>
+
+    <table>
+        <tr>
+            <th>Событие</th>
+            <th>Дата</th>
+            <th>Срочность</th>
+        </tr>
+
+        {% for p in predictions %}
+        <tr>
+            <td>{{ p.description }}</td>
+            <td>{{ p.predicted_date }}</td>
+            <td class="{{ p.urgency }}">
+                {{ p.get_urgency_display }}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% endblock %}
