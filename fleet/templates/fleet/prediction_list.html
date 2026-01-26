@@ -2,30 +2,124 @@
 
 {% block content %}
 
-<h2>Прогноз ТО и замены</h2>
+<h2>Модуль: Прогноз ТО и Замены</h2>
+
+<!-- Панель фильтров -->
+<div class="card">
+
+<form method="get" class="filter-bar">
+
+    <!-- Фильтр: Тип техники -->
+    <select name="vehicle_type">
+        <option value="">Тип техники</option>
+        {% for code, name in vehicle_types %}
+            <option value="{{ code }}"
+                {% if selected_vehicle_type == code %}selected{% endif %}>
+                {{ name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <!-- Фильтр: Срочность -->
+    <select name="urgency">
+        <option value="">Срочность</option>
+        {% for code, name in urgency_levels %}
+            <option value="{{ code }}"
+                {% if selected_urgency == code %}selected{% endif %}>
+                {{ name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <!-- Фильтр: Узел -->
+    <select name="node">
+        <option value="">Узел</option>
+        {% for n in nodes %}
+            <option value="{{ n.id }}"
+                {% if selected_node == n.id|stringformat:"s" %}selected{% endif %}>
+                {{ n.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <!-- Поиск -->
+    <input type="text"
+           name="search"
+           placeholder="Поиск по тексту..."
+           value="{{ search_query|default:'' }}">
+
+    <!-- Кнопка применить -->
+    <button type="submit" class="btn">
+        Применить
+    </button>
+
+    <!-- Кнопка сброс -->
+    <a href="{% url 'prediction_list' %}" class="btn btn-gray">
+        Сбросить
+    </a>
+
+    <!-- Excel выгрузка (важно: передаем фильтры) -->
+    <a class="btn btn-success"
+       href="{% url 'export_predictions' %}?{{ request.GET.urlencode }}">
+        📥 Выгрузить Excel
+    </a>
+
+</form>
+
+</div>
+
+<!-- Таблица прогнозов -->
+<div class="card">
 
 <table>
     <tr>
         <th>Техника</th>
-        <th>Событие</th>
+        <th>Тип события</th>
+        <th>Узел</th>
         <th>Дата</th>
         <th>Срочность</th>
+        <th>Причина</th>
     </tr>
 
     {% for p in predictions %}
     <tr>
-        <td>{{ p.vehicle }}</td>
+        <!-- Техника -->
+        <td>{{ p.vehicle.name }}</td>
+
+        <!-- Тип события -->
+        <td>{{ p.get_event_type_display }}</td>
+
+        <!-- Узел -->
         <td>
-            <a href="/predictions/{{ p.id }}/">
-                {{ p.description }}
-            </a>
+            {% if p.node %}
+                {{ p.node.name }}
+            {% else %}
+                -
+            {% endif %}
         </td>
+
+        <!-- Дата -->
         <td>{{ p.predicted_date }}</td>
-        <td class="{{ p.urgency }}">
+
+        <!-- Срочность -->
+        <td class="urgency-{{ p.urgency }}">
             {{ p.get_urgency_display }}
+        </td>
+
+        <!-- Причина -->
+        <td>{{ p.reason }}</td>
+    </tr>
+
+    {% empty %}
+    <tr>
+        <td colspan="6" style="text-align:center;">
+            Нет прогнозов по выбранным фильтрам
         </td>
     </tr>
     {% endfor %}
+
 </table>
+
+</div>
 
 {% endblock %}

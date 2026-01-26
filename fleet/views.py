@@ -11,6 +11,8 @@ from .models import (
     MaintenanceAction
 )
 
+from django.db.models import Q
+
 
 # ======================================================
 # ДАШБОРД
@@ -51,6 +53,62 @@ def vehicle_list(request):
         "vehicles": vehicles
     })
 
+# ======================================================
+# СПИСОК ПРОГНОЗОВ
+# ======================================================
+def prediction_list(request):
+    predictions = MaintenancePrediction.objects.select_related(
+        "vehicle", "node"
+    ).all()
+
+    # --- Получаем фильтры ---
+    vehicle_type = request.GET.get("vehicle_type", "").strip()
+    urgency = request.GET.get("urgency", "").strip()
+    node_id = request.GET.get("node", "").strip()
+
+    # --- Поиск (убираем пробелы по краям) ---
+    search = request.GET.get("search", "").strip()
+
+    # --- Фильтр: тип техники ---
+    if vehicle_type:
+        predictions = predictions.filter(vehicle__vehicle_type=vehicle_type)
+
+    # --- Фильтр: срочность ---
+    if urgency:
+        predictions = predictions.filter(urgency=urgency)
+
+    # --- Фильтр: узел ---
+    if node_id:
+        predictions = predictions.filter(node_id=node_id)
+
+    # --- Поиск по тексту ---
+    if search:
+        predictions = predictions.filter(
+            Q(description__icontains=search) |
+            Q(reason__icontains=search) |
+            Q(vehicle__name__icontains=search) |
+            Q(node__name__icontains=search)
+        )
+
+    predictions = predictions.order_by("predicted_date")
+
+    context = {
+        "predictions": predictions,
+
+        # данные для выпадающих фильтров
+        "vehicle_types": Vehicle.VEHICLE_TYPES,
+        "urgency_levels": MaintenancePrediction.URGENCY_LEVELS,
+        "nodes": VehicleNode.objects.all(),
+
+        # выбранные значения
+        "selected_vehicle_type": vehicle_type,
+        "selected_urgency": urgency,
+        "selected_node": node_id,
+        "search_query": search,
+    }
+
+    return render(request, "fleet/prediction_list.html", context)
+
 
 # ======================================================
 # КАРТОЧКА ТЕХНИКИ
@@ -67,21 +125,6 @@ def vehicle_detail(request, vehicle_id):
         "nodes": nodes,
         "predictions": predictions
     })
-
-
-# ======================================================
-# СПИСОК ПРОГНОЗОВ
-# ======================================================
-
-def prediction_list(request):
-    predictions = MaintenancePrediction.objects.select_related(
-        "vehicle", "node"
-    ).order_by("predicted_date")
-
-    return render(request, "fleet/prediction_list.html", {
-        "predictions": predictions
-    })
-
 
 # ======================================================
 # ДЕТАЛИ ПРОГНОЗА
