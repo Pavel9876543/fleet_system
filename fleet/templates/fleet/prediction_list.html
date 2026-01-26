@@ -5,9 +5,9 @@
 <h2>Модуль: Прогноз ТО и Замены</h2>
 
 <!-- Панель фильтров -->
-<div class="card">
+<div>
 
-<form method="get" class="filter-bar">
+<form method="get" class="filters-bar">
 
     <!-- Фильтр: Тип техники -->
     <select name="vehicle_type">
@@ -34,13 +34,15 @@
     <!-- Фильтр: Узел -->
     <select name="node">
         <option value="">Узел</option>
-        {% for n in nodes %}
-            <option value="{{ n.id }}"
-                {% if selected_node == n.id|stringformat:"s" %}selected{% endif %}>
-                {{ n.name }}
-            </option>
-        {% endfor %}
+
+            {% for n in nodes %}
+                <option value="{{ n }}"
+                    {% if selected_node == n %}selected{% endif %}>
+                    {{ n }}
+                </option>
+            {% endfor %}
     </select>
+
 
     <!-- Поиск -->
     <input type="text"
@@ -48,21 +50,19 @@
            placeholder="Поиск по тексту..."
            value="{{ search_query|default:'' }}">
 
-    <!-- Кнопка применить -->
-    <button type="submit" class="btn">
+    <button type="submit" class="btn btn-primary">
         Применить
     </button>
 
-    <!-- Кнопка сброс -->
     <a href="{% url 'prediction_list' %}" class="btn btn-gray">
         Сбросить
     </a>
 
-    <!-- Excel выгрузка (важно: передаем фильтры) -->
-    <a class="btn btn-success"
+    <a class="btn btn-success btn-excel"
        href="{% url 'export_predictions' %}?{{ request.GET.urlencode }}">
-        📥 Выгрузить Excel
+       📥 Скачать Excel
     </a>
+
 
 </form>
 
@@ -79,6 +79,7 @@
         <th>Дата</th>
         <th>Срочность</th>
         <th>Причина</th>
+        <th>Действия</th>
     </tr>
 
     {% for p in predictions %}
@@ -108,6 +109,13 @@
 
         <!-- Причина -->
         <td>{{ p.reason }}</td>
+
+        <td>
+            <a class="btn btn-success"
+               href="{% url 'add_action' p.id %}">
+               ➕ Добавить
+            </a>
+        </td>
     </tr>
 
     {% empty %}

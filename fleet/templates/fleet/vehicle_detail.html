@@ -1,53 +1,116 @@
 {% extends "fleet/base.html" %}
-
 {% block content %}
 
-<h2>{{ vehicle.name }}</h2>
+<h2>🚜 Карточка техники</h2>
 
 <div class="card">
-    <p>Пробег: {{ vehicle.mileage_km }} км</p>
-    <p>Моточасы: {{ vehicle.engine_hours }}</p>
-    <p>Статус: {{ vehicle.get_status_display }}</p>
+
+    <h3>{{ vehicle.name }}</h3>
+
+    <p><b>Тип техники:</b> {{ vehicle.get_vehicle_type_display }}</p>
+    <p><b>Модель:</b> {{ vehicle.model }}</p>
+    <p><b>Инвентарный номер:</b> {{ vehicle.inventory_number }}</p>
+
+    <p><b>Статус:</b>
+        <span class="status status-{{ vehicle.status }}">
+            {{ vehicle.get_status_display }}
+        </span>
+    </p>
+
+    <hr>
+
+    <h3>📊 Эксплуатационные данные</h3>
+
+    <ul>
+        <li><b>Пробег:</b> {{ vehicle.mileage_km }} км</li>
+        <li><b>Наработка:</b> {{ vehicle.engine_hours }} моточасов</li>
+
+        {% if vehicle.last_service_date %}
+            <li><b>Последнее ТО:</b> {{ vehicle.last_service_date|date:"d.m.Y" }}</li>
+        {% else %}
+            <li><b>Последнее ТО:</b> не зафиксировано</li>
+        {% endif %}
+
+        {% if vehicle.last_replacement_date %}
+            <li><b>Последняя замена узла:</b> {{ vehicle.last_replacement_date|date:"d.m.Y" }}</li>
+        {% else %}
+            <li><b>Последняя замена узла:</b> не выполнялась</li>
+        {% endif %}
+
+
+        <li><b>Добавлено в систему:</b> {{ vehicle.created_at|date:"d.m.Y" }}</li>
+    </ul>
+
 </div>
 
-<div class="card">
-    <h3>Узлы</h3>
 
+<div class="card">
+    <h3>⚙ Узлы и агрегаты</h3>
+
+    {% if nodes %}
     <table>
         <tr>
             <th>Узел</th>
+            <th>Тип</th>
             <th>Износ</th>
+            <th>Ресурс</th>
+            <th>Дата последней замены</th>
         </tr>
 
-        {% for node in nodes %}
+        {% for n in nodes %}
         <tr>
-            <td>{{ node.name }}</td>
-            <td>{{ node.current_wear_percent }}%</td>
+            <td>{{ n.name }}</td>
+            <td>{{ n.get_node_type_display }}</td>
+            <td>{{ n.current_wear_percent }}%</td>
+            <td>{{ n.resource_limit }}</td>
+            <td>
+                {% if n.last_replacement_date %}
+                    {{ n.last_replacement_date }}
+                {% else %}
+                    не заменялся
+                {% endif %}
+            </td>
         </tr>
         {% endfor %}
     </table>
+    {% else %}
+        <p>Узлы пока не добавлены.</p>
+    {% endif %}
 </div>
 
-<div class="card">
-    <h3>Прогнозы</h3>
 
+<div class="card">
+    <h3>🔮 Активные прогнозы</h3>
+
+    {% if predictions %}
     <table>
         <tr>
             <th>Событие</th>
             <th>Дата</th>
             <th>Срочность</th>
+            <th>Причина</th>
         </tr>
 
         {% for p in predictions %}
         <tr>
-            <td>{{ p.description }}</td>
+            <td>{{ p.get_event_type_display }}</td>
             <td>{{ p.predicted_date }}</td>
-            <td class="{{ p.urgency }}">
-                {{ p.get_urgency_display }}
+            <td>
+                <span class="urgency urgency-{{ p.urgency }}">
+                    {{ p.get_urgency_display }}
+                </span>
             </td>
+            <td>{{ p.reason }}</td>
         </tr>
         {% endfor %}
     </table>
+    {% else %}
+        <p>Прогнозов нет — техника в норме.</p>
+    {% endif %}
 </div>
+
+<a class="btn btn-gray" href="{% url 'vehicle_list' %}">
+    ← Назад в автопарк
+</a>
 
 {% endblock %}

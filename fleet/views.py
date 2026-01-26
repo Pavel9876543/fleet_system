@@ -1,5 +1,7 @@
 from datetime import date, timedelta
 
+import openpyxl
+from django.http import HttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.db.models import Count
 from django.contrib import messages
@@ -23,7 +25,6 @@ def dashboard(request):
 
     total = vehicles.count()
     in_work = vehicles.filter(status="work").count()
-    in_repair = vehicles.filter(status="repair").count()
     reserve = vehicles.filter(status="reserve").count()
 
     urgent_predictions = MaintenancePrediction.objects.filter(
@@ -34,7 +35,6 @@ def dashboard(request):
     context = {
         "total": total,
         "in_work": in_work,
-        "in_repair": in_repair,
         "reserve": reserve,
         "urgent_predictions": urgent_predictions,
     }
@@ -57,57 +57,57 @@ def vehicle_list(request):
 # СПИСОК ПРОГНОЗОВ
 # ======================================================
 def prediction_list(request):
+
     predictions = MaintenancePrediction.objects.select_related(
         "vehicle", "node"
-    ).all()
+    ).filter(status="active")
 
-    # --- Получаем фильтры ---
+    # --- Тип техники ---
     vehicle_type = request.GET.get("vehicle_type", "").strip()
-    urgency = request.GET.get("urgency", "").strip()
-    node_id = request.GET.get("node", "").strip()
-
-    # --- Поиск (убираем пробелы по краям) ---
-    search = request.GET.get("search", "").strip()
-
-    # --- Фильтр: тип техники ---
     if vehicle_type:
         predictions = predictions.filter(vehicle__vehicle_type=vehicle_type)
 
-    # --- Фильтр: срочность ---
+    # --- Срочность ---
+    urgency = request.GET.get("urgency", "").strip()
     if urgency:
         predictions = predictions.filter(urgency=urgency)
 
-    # --- Фильтр: узел ---
-    if node_id:
-        predictions = predictions.filter(node_id=node_id)
+    # --- Узел (по названию!) ---
+    node_name = request.GET.get("node", "").strip()
+    if node_name:
+        predictions = predictions.filter(node__name=node_name)
 
-    # --- Поиск по тексту ---
+    # --- Поиск ---
+    search = request.GET.get("search", "").strip()
     if search:
         predictions = predictions.filter(
             Q(description__icontains=search) |
             Q(reason__icontains=search) |
-            Q(vehicle__name__icontains=search) |
-            Q(node__name__icontains=search)
+            Q(vehicle__name__icontains=search)
         )
 
     predictions = predictions.order_by("predicted_date")
 
     context = {
         "predictions": predictions,
-
-        # данные для выпадающих фильтров
         "vehicle_types": Vehicle.VEHICLE_TYPES,
         "urgency_levels": MaintenancePrediction.URGENCY_LEVELS,
-        "nodes": VehicleNode.objects.all(),
+
+        # список уникальных названий узлов
+        "nodes": MaintenancePrediction.objects.filter(
+            status="active",
+            node__isnull=False
+        ).values_list("node__name", flat=True).distinct().order_by("node__name"),
 
         # выбранные значения
         "selected_vehicle_type": vehicle_type,
         "selected_urgency": urgency,
-        "selected_node": node_id,
+        "selected_node": node_name,
         "search_query": search,
     }
 
     return render(request, "fleet/prediction_list.html", context)
+
 
 
 # ======================================================
@@ -149,23 +149,85 @@ def prediction_detail(request, prediction_id):
 # ======================================================
 
 def add_action(request, prediction_id):
+    """
+    Добавляет действие инженера по прогнозу.
+
+    Если выбрано действие "close":
+    - прогноз закрывается (status="done")
+    - если это ТО → фиксируется дата последнего ТО у техники
+    - если это замена узла → фиксируется дата замены у узла и у техники
+    """
+
     prediction = get_object_or_404(
         MaintenancePrediction,
         id=prediction_id
     )
 
     if request.method == "POST":
-        action_type = request.POST.get("action_type")
-        comment = request.POST.get("comment", "")
 
+        action_type = request.POST.get("action_type")
+        comment = request.POST.get("comment", "").strip()
+
+        # 1) Создаем запись действия
         MaintenanceAction.objects.create(
             prediction=prediction,
             action_type=action_type,
             comment=comment
         )
 
-        messages.success(request, "Действие добавлено")
-        return redirect("prediction_detail", prediction_id=prediction.id)
+        # 2) Если действие = закрыть прогноз
+        if action_type == "close":
+
+            # закрываем прогноз
+            prediction.status = "done"
+            prediction.save()
+
+            # ==================================================
+            # ТО-1 / ТО-2
+            # ==================================================
+            if prediction.event_type in ["to1", "to2"]:
+
+                vehicle = prediction.vehicle
+                vehicle.last_service_date = date.today()
+                vehicle.save()
+
+                messages.success(
+                    request,
+                    f"ТО выполнено для техники: {vehicle.name}"
+                )
+
+            # ==================================================
+            # ЗАМЕНА УЗЛА
+            # ==================================================
+            elif prediction.event_type == "replacement" and prediction.node:
+
+                node = prediction.node
+                vehicle = prediction.vehicle
+
+                # обновляем узел
+                node.current_wear_percent = 5
+                node.last_replacement_date = date.today()
+                node.save()
+
+                # обновляем технику (общая дата последней замены)
+                vehicle.last_replacement_date = date.today()
+                vehicle.save()
+
+                messages.success(
+                    request,
+                    f"Замена узла выполнена: {node.name} ({vehicle.name})"
+                )
+
+            else:
+                messages.success(request, "Прогноз закрыт")
+
+        else:
+            messages.success(request, "Действие добавлено")
+
+        return redirect(
+            "prediction_detail",
+            prediction_id=prediction.id
+        )
 
     return render(request, "fleet/add_action.html", {
         "prediction": prediction
@@ -177,55 +239,41 @@ def add_action(request, prediction_id):
 # ======================================================
 
 def generate_predictions(request):
-    """
-    Кнопка: «Сформировать прогноз ТО»
-    """
 
-    today = date.today()
-    created = 0
+    from .services.prediction_engine import MaintenancePredictionEngine
 
-    for vehicle in Vehicle.objects.all():
+    engine = MaintenancePredictionEngine()
+    engine.run()
 
-        # ---------- ПРОГНОЗ ТО-1 ----------
-        if vehicle.mileage_km >= 9000:
-            MaintenancePrediction.objects.create(
-                vehicle=vehicle,
-                event_type="to1",
-                description="Плановое ТО-1",
-                predicted_date=today + timedelta(days=10),
-                predicted_mileage=vehicle.mileage_km + 1000,
-                urgency="medium",
-                reason="Достигнут нормативный пробег ТО-1"
-            )
-            created += 1
-
-        # ---------- ПРОГНОЗ ТО-2 ----------
-        if vehicle.engine_hours >= 4800:
-            MaintenancePrediction.objects.create(
-                vehicle=vehicle,
-                event_type="to2",
-                description="Плановое ТО-2",
-                predicted_date=today + timedelta(days=5),
-                predicted_engine_hours=vehicle.engine_hours + 200,
-                urgency="high",
-                reason="Приближение нормативной наработки ТО-2"
-            )
-            created += 1
-
-        # ---------- ПРОГНОЗ УЗЛОВ ----------
-        for node in vehicle.nodes.all():
-            if node.current_wear_percent >= 80:
-                MaintenancePrediction.objects.create(
-                    vehicle=vehicle,
-                    node=node,
-                    event_type="replacement",
-                    description=f"Замена узла: {node.name}",
-                    predicted_date=today + timedelta(days=7),
-                    wear_percent=node.current_wear_percent,
-                    urgency="critical",
-                    reason="Критический уровень износа узла"
-                )
-                created += 1
-
-    messages.success(request, f"Создано прогнозов: {created}")
+    messages.success(request, "Прогноз обновлён")
     return redirect("prediction_list")
+
+
+def prediction_history(request):
+
+    predictions = MaintenancePrediction.objects.exclude(
+        status="active"
+    ).order_by("-created_at")
+
+    return render(request, "fleet/prediction_history.html", {
+        "predictions": predictions
+    })
+
+# ======================================================
+# СПИСОК ВСЕХ ДЕЙСТВИЙ
+# ======================================================
+
+def action_list(request):
+    """
+    Страница: Все действия инженеров по прогнозам
+    """
+
+    actions = MaintenanceAction.objects.select_related(
+        "prediction",
+        "prediction__vehicle",
+        "prediction__node"
+    ).order_by("-action_date")
+
+    return render(request, "fleet/action_list.html", {
+        "actions": actions
+    })

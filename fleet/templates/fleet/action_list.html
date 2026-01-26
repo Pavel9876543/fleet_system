@@ -1,0 +1,55 @@
+{% extends "fleet/base.html" %}
+
+{% block content %}
+
+<h2>📌 Все действия по прогнозам</h2>
+
+<div class="card">
+
+<table>
+    <tr>
+        <th>Дата</th>
+        <th>Действие</th>
+        <th>Техника</th>
+        <th>Прогноз</th>
+        <th>Ссылка</th>
+    </tr>
+
+    {% for a in actions %}
+    <tr>
+        <td>{{ a.action_date|date:"d.m.Y H:i" }}</td>
+
+        <td>
+            <b>{{ a.get_action_type_display }}</b><br>
+            {{ a.comment|default:"—" }}
+        </td>
+
+        <td>
+            {{ a.prediction.vehicle.name }}
+        </td>
+
+        <td>
+            {{ a.prediction.get_event_type_display }}
+            {% if a.prediction.node %}
+                ({{ a.prediction.node.name }})
+            {% endif %}
+        </td>
+
+        <td>
+            <!-- ✅ Ссылка на детализацию прогноза -->
+            <a class="btn btn-primary"
+               href="{% url 'prediction_detail' a.prediction.id %}">
+               Смотреть прогноз →
+            </a>
+        </td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="5">Действий пока нет.</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</div>
+
+{% endblock %}

@@ -6,9 +6,8 @@ from ..models import (
     MaintenancePrediction
 )
 
-
 # =====================================================
-# НОРМАТИВНЫЕ ПАРАМЕТРЫ
+# НОРМАТИВНЫЕ ПАРАМЕТРЫ ТО
 # =====================================================
 
 TO_RULES = {
@@ -22,27 +21,27 @@ TO_RULES = {
     }
 }
 
-WEAR_THRESHOLDS = {
-    "medium": 60,
-    "high": 80,
-    "critical": 90
-}
+# Узел требует замены при износе ≥ 80%
+NODE_REPLACEMENT_LIMIT = 80
 
 
 # =====================================================
-# КЛАСС ПРОГНОЗИРОВАНИЯ
+# ОСНОВНОЙ ДВИЖОК ПРОГНОЗА
 # =====================================================
 
 class MaintenancePredictionEngine:
     """
-    Основной алгоритм расчета прогноза ТО и замены узлов
+    Формирует прогнозы только по:
+    - ТО-1
+    - ТО-2
+    - Замене узлов
     """
 
-    # -------------------------------------------------
     def run(self):
         """
-        Главная точка запуска алгоритма
+        Запуск расчёта прогнозов для всего автопарка.
         """
+
         vehicles = Vehicle.objects.filter(status="work")
 
         for vehicle in vehicles:
@@ -50,12 +49,12 @@ class MaintenancePredictionEngine:
             self._predict_node_replacement(vehicle)
 
     # =================================================
-    # ПРОГНОЗ ПЛАНОВОГО ТО
+    # ПРОГНОЗ ТО-1 / ТО-2
     # =================================================
 
     def _predict_planned_to(self, vehicle):
         """
-        Формирование прогноза ТО-1 и ТО-2
+        Прогноз планового ТО по нормативному пробегу/моточасам
         """
 
         for to_type, rule in TO_RULES.items():
@@ -66,20 +65,16 @@ class MaintenancePredictionEngine:
             km_left = km_limit - (vehicle.mileage_km % km_limit)
             hours_left = hour_limit - (vehicle.engine_hours % hour_limit)
 
-            # условие необходимости прогноза
+            # если ТО близко (<=1000 км или <=50 м/ч)
             if km_left <= 1000 or hours_left <= 50:
 
-                predicted_date = date.today() + timedelta(days=7)
-
-                self._create_prediction(
+                self._create_or_update_prediction(
                     vehicle=vehicle,
                     event_type=to_type,
                     description=f"Плановое {to_type.upper()}",
-                    predicted_date=predicted_date,
-                    predicted_mileage=vehicle.mileage_km + km_left,
-                    predicted_engine_hours=vehicle.engine_hours + hours_left,
+                    predicted_date=date.today() + timedelta(days=7),
                     urgency="medium",
-                    reason="Расчет по нормативному регламенту ТО"
+                    reason="Расчёт по нормативному регламенту ТО"
                 )
 
     # =================================================
@@ -88,78 +83,31 @@ class MaintenancePredictionEngine:
 
     def _predict_node_replacement(self, vehicle):
         """
-        Анализ состояния узлов и прогноз замены
+        Прогноз замены узлов по уровню износа
         """
 
         nodes = VehicleNode.objects.filter(vehicle=vehicle)
 
         for node in nodes:
 
-            wear = node.current_wear_percent
-
-            if wear < WEAR_THRESHOLDS["medium"]:
+            if node.current_wear_percent < NODE_REPLACEMENT_LIMIT:
                 continue
 
-            urgency = self._define_urgency(wear)
-
-            predicted_hours = self._calculate_remaining_resource(node)
-
-            predicted_date = date.today() + timedelta(
-                days=max(3, int((100 - wear) * 1.2))
-            )
-
-            self._create_prediction(
+            self._create_or_update_prediction(
                 vehicle=vehicle,
                 node=node,
                 event_type="replacement",
-                description=f"Прогноз замены узла: {node.name}",
-                predicted_date=predicted_date,
-                predicted_engine_hours=predicted_hours,
-                wear_percent=wear,
-                urgency=urgency,
-                reason=self._define_reason(wear)
+                description=f"Замена узла: {node.name}",
+                predicted_date=date.today() + timedelta(days=5),
+                urgency="critical",
+                reason="Критический уровень износа узла"
             )
 
     # =================================================
-    # ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ
+    # СОЗДАНИЕ ИЛИ ОБНОВЛЕНИЕ (без дублей)
     # =================================================
 
-    def _define_urgency(self, wear):
-        """
-        Определение срочности
-        """
-        if wear >= WEAR_THRESHOLDS["critical"]:
-            return "critical"
-        elif wear >= WEAR_THRESHOLDS["high"]:
-            return "high"
-        else:
-            return "medium"
-
-    # -------------------------------------------------
-
-    def _define_reason(self, wear):
-        """
-        Формирование причины прогноза
-        """
-        if wear >= 90:
-            return "Критический уровень износа узла"
-        elif wear >= 80:
-            return "Повышенный износ узла"
-        else:
-            return "Расчет по остаточному ресурсу"
-
-    # -------------------------------------------------
-
-    def _calculate_remaining_resource(self, node):
-        """
-        Расчет остаточного ресурса узла
-        """
-        remaining_percent = 100 - node.current_wear_percent
-        return int(node.resource_limit * remaining_percent / 100)
-
-    # -------------------------------------------------
-
-    def _create_prediction(
+    def _create_or_update_prediction(
         self,
         vehicle,
         event_type,
@@ -167,34 +115,35 @@ class MaintenancePredictionEngine:
         predicted_date,
         urgency,
         reason,
-        node=None,
-        predicted_mileage=None,
-        predicted_engine_hours=None,
-        wear_percent=None
+        node=None
     ):
         """
-        Создание прогноза с защитой от дублирования
+        Если прогноз уже существует (active) → обновляем.
+        Если нет → создаём новый.
         """
 
-        exists = MaintenancePrediction.objects.filter(
+        active = MaintenancePrediction.objects.filter(
             vehicle=vehicle,
             node=node,
             event_type=event_type,
             status="active"
-        ).exists()
+        ).first()
 
-        if exists:
-            return
+        if active:
+            active.description = description
+            active.predicted_date = predicted_date
+            active.urgency = urgency
+            active.reason = reason
+            active.save()
+            return active
 
-        MaintenancePrediction.objects.create(
+        return MaintenancePrediction.objects.create(
             vehicle=vehicle,
             node=node,
             event_type=event_type,
             description=description,
             predicted_date=predicted_date,
-            predicted_mileage=predicted_mileage,
-            predicted_engine_hours=predicted_engine_hours,
-            wear_percent=wear_percent,
             urgency=urgency,
-            reason=reason
+            reason=reason,
+            status="active"
         )

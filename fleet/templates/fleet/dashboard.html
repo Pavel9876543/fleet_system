@@ -2,13 +2,25 @@
 
 {% block content %}
 
-<h2>Обзор автопарка</h2>
+<h2>📊 Дашборд автопарка</h2>
 
-<div class="card">
-    <p>Всего техники: <b>{{ total }}</b></p>
-    <p>В работе: <span class="green">{{ in_work }}</span></p>
-    <p>В ремонте: <span class="red">{{ in_repair }}</span></p>
-    <p>В резерве: {{ reserve }}</p>
+<div class="stats-grid">
+
+    <div class="stat-card total">
+        <h3>{{ total }}</h3>
+        <p>Всего техники</p>
+    </div>
+
+    <div class="stat-card work">
+        <h3>{{ in_work }}</h3>
+        <p>В работе</p>
+    </div>
+
+    <div class="stat-card reserve">
+        <h3>{{ reserve }}</h3>
+        <p>В резерве</p>
+    </div>
+
 </div>
 
 <div class="card">

@@ -1,0 +1,35 @@
+{% extends "fleet/base.html" %}
+
+{% block content %}
+
+<h2>📚 История ТО и Замен</h2>
+
+<div class="card">
+
+<table>
+    <tr>
+        <th>Техника</th>
+        <th>Событие</th>
+        <th>Дата</th>
+        <th>Срочность</th>
+        <th>Статус</th>
+    </tr>
+
+    {% for p in predictions %}
+    <tr>
+        <td>{{ p.vehicle.name }}</td>
+        <td>{{ p.get_event_type_display }}</td>
+        <td>{{ p.predicted_date }}</td>
+        <td>{{ p.get_urgency_display }}</td>
+        <td>{{ p.get_status_display }}</td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="5">История пуста</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</div>
+
+{% endblock %}

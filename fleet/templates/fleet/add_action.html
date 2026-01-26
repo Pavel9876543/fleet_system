@@ -1,0 +1,44 @@
+{% extends "fleet/base.html" %}
+{% block content %}
+
+<h2 class="page-title">➕ Добавить действие по прогнозу</h2>
+
+<div class="form-card">
+
+  <form method="post" class="action-form">
+    {% csrf_token %}
+
+    <!-- Тип действия -->
+    <div class="form-group">
+      <label>Тип действия</label>
+      <select name="action_type" required>
+        <option value="plan">Запланировать</option>
+        <option value="order_parts">Заказать запчасти</option>
+        <option value="monitor">Мониторинг</option>
+        <option value="close">Закрыть прогноз</option>
+      </select>
+    </div>
+
+    <!-- Комментарий -->
+    <div class="form-group">
+      <label>Комментарий</label>
+      <textarea name="comment" rows="4"
+        placeholder="Введите комментарий..."></textarea>
+    </div>
+
+    <!-- Кнопки -->
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        💾 Сохранить действие
+      </button>
+
+      <a href="{% url 'prediction_list' %}" class="btn btn-gray">
+        ← Вернуться в прогноз ТО
+      </a>
+    </div>
+
+  </form>
+
+</div>
+
+{% endblock %}

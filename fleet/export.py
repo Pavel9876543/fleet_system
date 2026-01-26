@@ -1,60 +1,68 @@
 import openpyxl
 from django.http import HttpResponse
+from django.db.models import Q
+
 from .models import MaintenancePrediction
 
 
 def export_predictions_excel(request):
+
     predictions = MaintenancePrediction.objects.select_related(
         "vehicle", "node"
-    ).all()
+    ).filter(status="active")
 
-    # --- фильтры такие же как в prediction_list ---
+    # --- ФИЛЬТР тип техники ---
     vehicle_type = request.GET.get("vehicle_type", "").strip()
-    urgency = request.GET.get("urgency", "").strip()
-    node_id = request.GET.get("node", "").strip()
-    search = request.GET.get("search", "").strip()
-
     if vehicle_type:
         predictions = predictions.filter(vehicle__vehicle_type=vehicle_type)
 
+    # --- ФИЛЬТР срочность ---
+    urgency = request.GET.get("urgency", "").strip()
     if urgency:
         predictions = predictions.filter(urgency=urgency)
 
-    if node_id:
-        predictions = predictions.filter(node_id=node_id)
+    # --- ФИЛЬТР узел (по имени) ---
+    node_name = request.GET.get("node", "").strip()
+    if node_name:
+        predictions = predictions.filter(node__name=node_name)
 
+    # --- ПОИСК ---
+    search = request.GET.get("search", "").strip()
     if search:
         predictions = predictions.filter(
             Q(description__icontains=search) |
             Q(reason__icontains=search) |
-            Q(vehicle__name__icontains=search) |
-            Q(node__name__icontains=search)
+            Q(vehicle__name__icontains=search)
         )
 
-    # --- создаём Excel ---
+    # --- Excel ---
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Прогноз ТО"
+    ws.title = "Прогнозы ТО"
 
     ws.append([
-        "Техника", "Событие", "Узел",
-        "Дата", "Срочность", "Причина"
+        "Техника",
+        "Тип события",
+        "Дата",
+        "Срочность",
+        "Узел",
+        "Причина"
     ])
 
     for p in predictions:
         ws.append([
             p.vehicle.name,
             p.get_event_type_display(),
-            p.node.name if p.node else "-",
             str(p.predicted_date),
             p.get_urgency_display(),
+            p.node.name if p.node else "-",
             p.reason
         ])
 
     response = HttpResponse(
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
-    response["Content-Disposition"] = "attachment; filename=predictions.xlsx"
+    response["Content-Disposition"] = 'attachment; filename="predictions.xlsx"'
 
     wb.save(response)
     return response

@@ -15,4 +15,24 @@
     ➕ Добавить действие
 </a>
 
+<h3>История действий</h3>
+
+<div class="card">
+    {% if actions %}
+        <ul>
+        {% for a in actions %}
+            <li>
+                <b>{{ a.get_action_type_display }}</b>
+                ({{ a.action_date|date:"d.m.Y H:i" }})
+                <br>
+                {{ a.comment }}
+            </li>
+            <hr>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>Действий пока нет.</p>
+    {% endif %}
+</div>
+
 {% endblock %}

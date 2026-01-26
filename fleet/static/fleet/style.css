@@ -1,6 +1,6 @@
-/* ============================= */
-/* Основные стили системы */
-/* ============================= */
+/* ========================================= */
+/* ОСНОВНЫЕ СТИЛИ СИСТЕМЫ                    */
+/* ========================================= */
 
 body {
     font-family: Arial, sans-serif;
@@ -8,12 +8,14 @@ body {
     background: #f5f6f8;
 }
 
+/* Верхняя панель */
 header {
     background: #1f2937;
     color: white;
     padding: 15px 30px;
 }
 
+/* Боковое меню */
 nav {
     width: 230px;
     background: #111827;
@@ -33,99 +35,151 @@ nav a:hover {
     background: #374151;
 }
 
+/* Контент */
 main {
     margin-left: 250px;
     padding: 30px;
 }
 
-/* ============================= */
-/* Карточки */
-/* ============================= */
+/* ========================================= */
+/* КАРТОЧКИ                                  */
+/* ========================================= */
 
 .card {
     background: white;
     padding: 20px;
-    border-radius: 10px;
+    border-radius: 12px;
     margin-bottom: 20px;
-    box-shadow: 0 0 6px rgba(0,0,0,0.1);
+    box-shadow: 0 0 6px rgba(0,0,0,0.08);
 }
 
-/* ============================= */
-/* Таблицы */
-/* ============================= */
+/* ========================================= */
+/* ТАБЛИЦЫ                                   */
+/* ========================================= */
 
 table {
     width: 100%;
     border-collapse: collapse;
 }
 
-th, td {
-    padding: 10px;
-    border-bottom: 1px solid #ddd;
+th {
+    padding: 12px;
+    background: #697B90;
+    color: white;
+    text-align: center;
 }
 
-/* ============================= */
-/* Кнопки */
-/* ============================= */
+td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+
+tr:hover {
+    background: #f1f5ff;
+}
+
+/* ========================================= */
+/* КНОПКИ                                    */
+/* ========================================= */
 
 .btn {
     padding: 10px 16px;
-    border-radius: 6px;
+    border-radius: 8px;
     text-decoration: none;
-    background: #2563eb;
-    color: white;
+    font-weight: bold;
     display: inline-block;
     border: none;
     cursor: pointer;
+    transition: 0.2s;
 }
 
-.btn:hover {
-    background: #1e40af;
+/* Основная кнопка */
+.btn-primary {
+    background: #2563eb;
+    color: white;
 }
 
+.btn-primary:hover {
+    background: #1d4ed8;
+}
+
+/* Зеленая */
 .btn-success {
     background: #16a34a;
+    color: white;
 }
 
 .btn-success:hover {
     background: #15803d;
 }
 
+/* Серая */
 .btn-gray {
     background: #6b7280;
+    color: white;
 }
 
 .btn-gray:hover {
     background: #4b5563;
 }
 
-/* ============================= */
-/* Фильтры */
-/* ============================= */
+/* ========================================= */
+/* ФИЛЬТРЫ                                   */
+/* ========================================= */
 
-.filter-bar {
+.filters-bar {
     display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
+    gap: 12px;
+
+    background: white;
+    padding: 14px 18px;
+    border-radius: 14px;
+
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+
+    max-width: 1050px;
+    margin: 20px auto 35px auto; /* отступ снизу */
 }
 
-.filter-bar select,
-.filter-bar input {
-    padding: 8px;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-    min-width: 160px;
+/* Поля фильтров */
+.filters-bar select,
+.filters-bar input {
+    width: 170px;
+    padding: 8px 10px;
+
+    border-radius: 10px;
+    border: 1px solid #d1d5db;
+
+    font-size: 14px;
+    background: #f9fafb;
 }
 
-/* ============================= */
-/* Цвет срочности */
-/* ============================= */
-
-.urgency-low {
-    color: green;
-    font-weight: bold;
+.filters-bar select:focus,
+.filters-bar input:focus {
+    outline: none;
+    border-color: #2563eb;
+    background: white;
 }
+
+/* Кнопки справа */
+.filters-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+
+/* Excel */
+.btn-excel {
+    white-space: nowrap;
+}
+
+/* ========================================= */
+/* СРОЧНОСТЬ ПРОГНОЗОВ                       */
+/* ========================================= */
 
 .urgency-medium {
     color: orange;
@@ -140,4 +194,186 @@ th, td {
 .urgency-critical {
     color: red;
     font-weight: bold;
+}
+
+/* ========================================= */
+/* DASHBOARD КАРТОЧКИ                        */
+/* ========================================= */
+
+.stats-grid {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    margin-top: 25px;
+    margin-bottom: 35px;
+}
+
+.stat-card {
+    width: 220px;
+    padding: 20px;
+    border-radius: 14px;
+    text-align: center;
+    color: white;
+    font-weight: bold;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    transition: 0.2s;
+}
+
+.stat-card:hover {
+    transform: scale(1.03);
+}
+
+.stat-card h3 {
+    font-size: 34px;
+    margin: 0;
+}
+
+.stat-card p {
+    margin: 8px 0 0;
+    font-size: 16px;
+}
+
+.stat-card.total {
+    background: #374151;
+}
+
+.stat-card.work {
+    background: #16a34a;
+}
+
+.stat-card.reserve {
+    background: #f59e0b;
+}
+
+/* ========================================= */
+/* ФОРМЫ (добавление действия)               */
+/* ========================================= */
+
+form {
+    max-width: 600px;
+    margin: auto;
+}
+
+textarea {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #d1d5db;
+    resize: vertical;
+}
+
+/* ========================================= */
+/* FOOTER                                    */
+/* ========================================= */
+
+footer {
+    text-align: center;
+    padding: 15px;
+    margin-top: 30px;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+/* ===================================== */
+/* Форма добавления действия             */
+/* ===================================== */
+
+.page-title {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 30px 0;
+    text-align: left;
+    color: #1f2937;
+}
+
+/* Карточка формы */
+.form-card {
+    background: #ffffff;
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 35px 45px;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+}
+
+/* Группа формы */
+.form-group {
+    margin-bottom: 25px;
+}
+
+/* Подписи */
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 15px;
+    color: #374151;
+}
+
+/* Поля ввода */
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #d1d5db;
+    font-size: 15px;
+    transition: 0.2s;
+    outline: none;
+    background: #f9fafb;
+}
+
+/* Фокус */
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    background: #fff;
+}
+
+/* Placeholder */
+textarea::placeholder {
+    color: #9ca3af;
+}
+
+/* Панель кнопок */
+.form-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: flex-start;
+    margin-top: 30px;
+}
+
+/* Кнопки */
+.btn {
+    padding: 11px 18px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Синяя */
+.btn-primary {
+    background: #2563eb;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+}
+
+/* Серая */
+.btn-gray {
+    background: #6b7280;
+    color: white;
+}
+
+.btn-gray:hover {
+    background: #4b5563;
 }

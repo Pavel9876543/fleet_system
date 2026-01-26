@@ -13,6 +13,11 @@ urlpatterns = [
     path("predictions/<int:prediction_id>/", views.prediction_detail, name="prediction_detail"),
     path("predictions/<int:prediction_id>/action/", views.add_action, name="add_action"),
     path("predictions/export/", export_predictions_excel, name="export_predictions"),
+    path("predictions/history/", views.prediction_history, name="prediction_history"),
+
 
     path("generate/", views.generate_predictions, name="generate_predictions"),
+
+    path("actions/", views.action_list, name="action_list"),
+
 ]

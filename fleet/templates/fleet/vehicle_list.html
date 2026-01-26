@@ -1,29 +1,49 @@
 {% extends "fleet/base.html" %}
-
 {% block content %}
 
-<h2>Автопарк</h2>
+<h2>🚜 Автопарк строительной компании</h2>
+
+<div class="card">
 
 <table>
     <tr>
         <th>Техника</th>
+        <th>Тип</th>
+        <th>Инв. номер</th>
+        <th>Статус</th>
         <th>Пробег</th>
         <th>Моточасы</th>
-        <th>Статус</th>
+        <th>Подробнее</th>
     </tr>
 
     {% for v in vehicles %}
     <tr>
+        <td><b>{{ v.name }}</b></td>
+
+        <td>{{ v.get_vehicle_type_display }}</td>
+
+        <td>{{ v.inventory_number }}</td>
+
         <td>
-            <a href="/vehicles/{{ v.id }}/">
-                {{ v.name }}
+            <span class="status status-{{ v.status }}">
+                {{ v.get_status_display }}
+            </span>
+        </td>
+
+        <td>{{ v.mileage_km }} км</td>
+
+        <td>{{ v.engine_hours }} м/ч</td>
+
+        <td>
+            <a class="btn btn-primary"
+               href="{% url 'vehicle_detail' v.id %}">
+               Открыть →
             </a>
         </td>
-        <td>{{ v.mileage_km }}</td>
-        <td>{{ v.engine_hours }}</td>
-        <td>{{ v.get_status_display }}</td>
     </tr>
     {% endfor %}
 </table>
+
+</div>
 
 {% endblock %}
