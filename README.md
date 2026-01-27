@@ -139,15 +139,20 @@ email (можно пропустить)
 Пример:
 
 Username: admin
+
 Email: admin@mail.ru
+
 Password: ********
+
 Password (again): ********
+
 Superuser created successfully.
 
 
 После этого можно войти в админку:
 
 ✅ логин: admin
+
 ✅ пароль: тот, который указал
 
 
