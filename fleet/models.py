@@ -1,5 +1,7 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.urls import reverse
+
 
 # ======================================================
 # 1. ТЕХНИКА
@@ -22,27 +24,30 @@ class Vehicle(models.Model):
         ("reserve", "В резерве"),
     ]
 
-    name = models.CharField(max_length=150)
+    name = models.CharField(max_length=150, verbose_name="Название техники")
 
     vehicle_type = models.CharField(
         max_length=30,
-        choices=VEHICLE_TYPES
+        choices=VEHICLE_TYPES,
+        verbose_name="Тип техники"
     )
 
-    model = models.CharField(max_length=100)
+    model = models.CharField(max_length=100, verbose_name="Модель")
 
     inventory_number = models.CharField(
         max_length=50,
-        unique=True
+        unique=True,
+        verbose_name="Инвентарный номер"
     )
 
-    mileage_km = models.PositiveIntegerField(default=0)
-    engine_hours = models.PositiveIntegerField(default=0)
+    mileage_km = models.PositiveIntegerField(default=0, verbose_name="Пробег (км)")
+    engine_hours = models.PositiveIntegerField(default=0, verbose_name="Моточасы")
 
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default="work"
+        default="work",
+        verbose_name="Статус"
     )
 
     # ✅ Последнее ТО
@@ -58,7 +63,7 @@ class Vehicle(models.Model):
         verbose_name="Дата последней замены узла"
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата добавления")
 
     def __str__(self):
         return f"{self.name} ({self.inventory_number})"
@@ -76,9 +81,12 @@ class Vehicle(models.Model):
         self.full_clean()  # строгая проверка
         super().save(*args, **kwargs)
 
+    def get_absolute_url(self):
+        return reverse("vehicle_detail", args=[self.id])
+
     class Meta:
         verbose_name = "Техника"
-        verbose_name_plural = "Автопарк"
+        verbose_name_plural = "Единиц техники"
 
 
 # ======================================================
@@ -99,20 +107,16 @@ class VehicleNode(models.Model):
     vehicle = models.ForeignKey(
         Vehicle,
         on_delete=models.CASCADE,
-        related_name="nodes"
+        related_name="nodes",
+        verbose_name="Техника"
     )
 
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, verbose_name="Название узла")
 
-    node_type = models.CharField(
-        max_length=50,
-        choices=NODE_TYPES
-    )
-
-    current_wear_percent = models.PositiveSmallIntegerField()
+    current_wear_percent = models.PositiveSmallIntegerField(verbose_name="Износ (%)")
     resource_limit = models.PositiveIntegerField()
 
-    # ✅ Дата последней замены узла (ОСТАЁТСЯ)
+    # Дата последней замены узла
     last_replacement_date = models.DateField(
         null=True,
         blank=True,
@@ -154,44 +158,52 @@ class MaintenancePrediction(models.Model):
     vehicle = models.ForeignKey(
         Vehicle,
         on_delete=models.CASCADE,
-        related_name="predictions"
+        related_name="predictions",
+        verbose_name="Техника"
     )
 
-    # ✅ Узел нужен только для replacement
+    # Узел нужен только для replacement
     node = models.ForeignKey(
         VehicleNode,
         on_delete=models.SET_NULL,
         null=True,
-        blank=True
+        blank=True,
+        verbose_name="Узел"
     )
 
     event_type = models.CharField(
         max_length=30,
-        choices=EVENT_TYPES
+        choices=EVENT_TYPES,
+        verbose_name="Тип события"
     )
 
-    description = models.CharField(max_length=255)
+    description = models.CharField(max_length=255, verbose_name="Описание прогноза")
 
     # ✅ Дата прогнозируемого события
-    predicted_date = models.DateField()
+    predicted_date = models.DateField(verbose_name="Прогнозируемая дата")
 
     urgency = models.CharField(
         max_length=20,
-        choices=URGENCY_LEVELS
+        choices=URGENCY_LEVELS,
+        verbose_name="Срочность"
     )
 
-    reason = models.TextField()
+    reason = models.TextField(verbose_name="Причина прогноза")
 
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default="active"
+        default="active",
+        verbose_name="Статус"
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата добавления")
 
     def __str__(self):
         return f"{self.vehicle} — {self.get_event_type_display()}"
+
+    def get_absolute_url(self):
+        return reverse("prediction_detail", args=[self.id])
 
     class Meta:
         verbose_name = "Прогноз ТО и замены"
@@ -240,6 +252,9 @@ class MaintenanceAction(models.Model):
 
     def __str__(self):
         return f"{self.get_action_type_display()} — {self.prediction}"
+
+    def get_absolute_url(self):
+        return reverse("prediction_detail", args=[self.prediction.id])
 
     class Meta:
         verbose_name = "Действие по прогнозу"

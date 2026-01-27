@@ -1,2 +1,4 @@
 Django>=4.2
 openpyxl>=3.1
+django-jazzmin
+django-filter
